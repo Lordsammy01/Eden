@@ -2505,7 +2505,8 @@ function saveAuth(){
   try{
     localStorage.setItem('eden-auth', JSON.stringify({
       role:S.role, persona:S.persona, session:S.session, launched:S.launched,
-      users:S.users, vendorView:S.vendorView, studentIn:S.stage === 'app'
+      users:S.users, vendorView:S.vendorView, studentIn:S.stage === 'app',
+      requests:S.requests, audit:S.audit.slice(0, 40), reqSeq:S.reqSeq, myReq:S.myReq
     }));
   }catch(e){}
 }
@@ -2518,6 +2519,11 @@ function loadAuth(){
     if(snap.launched) Object.assign(S.launched, snap.launched);
     if(snap.users) Object.assign(S.users, snap.users);
     if(snap.vendorView) S.vendorView = snap.vendorView;
+    if(Array.isArray(snap.requests) && snap.requests.length){
+      const seed = Object.fromEntries(initState().requests.map(x => [x.id, x.status]));
+      S.requests = snap.requests; if(snap.audit) S.audit = snap.audit; if(snap.reqSeq) S.reqSeq = snap.reqSeq; if(snap.myReq) S.myReq = snap.myReq;
+      S.requests.forEach(q => { if(q.status === 'approved' && seed[q.id] !== 'approved') listApprovedVendor(q); });
+    }
     if(snap.studentIn){ S.stage = 'app'; S.tab = S.screen = 'home'; }
     if(snap.role) S.role = snap.role;
     if(snap.persona) S.persona = snap.persona;
