@@ -2405,6 +2405,7 @@ function approvalsPanel(){
   const tab = (id, l) => `<button data-act="reqTab" data-id="${id}" aria-pressed="${S.reqTab === id}">${l} (${cnt(id)})</button>`;
   return `<div class="panel"><h3>Account approvals</h3><p class="muted">Vendors, staff and Management can't use EDEN until an administrator confirms them here. Students verify automatically with their university email.</p>
     <div class="tabs">${tab('pending', 'Pending')}${tab('approved', 'Approved')}${tab('declined', 'Declined')}</div>
+    <p class="muted" style="margin:6px 0 0;font-size:12.5px">Sign-ups from any phone appear here within a few seconds. <button class="link" data-act="clearShared">Clear shared sign-ups</button></p>
     ${list.length ? list.map(reqCard).join('') : `<div class="empty" style="padding:22px 6px"><b>Nothing ${S.reqTab === 'pending' ? 'waiting' : S.reqTab}</b>${S.reqTab === 'pending' ? 'New sign-ups from vendors and staff will appear here.' : ''}</div>`}</div>`;
 }
 function projCalc(){
@@ -2834,8 +2835,8 @@ const ACT = {
       if(su){
         let q = S.requests.find(x => x.email.toLowerCase() === email.toLowerCase() && x.role === r.id && x.status === 'pending');
         if(!q){
-          q = {id:'r' + (++S.reqSeq), title:r.id === 'vendor' ? f.id.trim() : f.name.trim(), sub:r.id === 'vendor' ? `Contact: ${f.name.trim()}` : `Staff ID ${f.id.trim()}`, role:r.id, email, idVal:f.id.trim(), at:'Just now', status:'pending', by:[], needs:r.id === 'management' ? 2 : 1, checks:makeChecks(r, email, f.id.trim()), mine:true};
-          S.requests.unshift(q);
+          q = {id:'rs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt:Date.now(), title:r.id === 'vendor' ? f.id.trim() : f.name.trim(), sub:r.id === 'vendor' ? `Contact: ${f.name.trim()}` : `Staff ID ${f.id.trim()}`, role:r.id, email, idVal:f.id.trim(), at:'Just now', status:'pending', by:[], needs:r.id === 'management' ? 2 : 1, checks:makeChecks(r, email, f.id.trim()), mine:true};
+          S.requests.unshift(q); syncPush(q);
           logAudit(`New ${r.name.toLowerCase()} request from ${q.title}`);
         }
         S.myReq = q.id;
@@ -2923,13 +2924,18 @@ const ACT = {
       toast(listed ? `${q.title} approved and is now live on the ${listed === 'market' ? 'Marketplace' : 'Food'} list` : `${q.title} approved. They've been notified`);
     }
     else toast(`Recorded. ${q.title} still needs a second administrator`);
-    render();
+    syncPush(q); render();
+  },
+  async clearShared(){
+    if(!confirm('Remove all sign-up requests made on any phone? Built-in examples stay.')) return;
+    try{ await fetch(SYNC_URL + '?id=like.rs*', {method:'DELETE', headers:SYNC_H}); }catch(e){}
+    S.requests = S.requests.filter(q => !isShared(q)); syncSig = ''; render(); toast('Shared sign-ups cleared');
   },
   reqDecline(id){
     const q = S.requests.find(x => x.id === id); if(!q || q.status !== 'pending') return;
     q.reason = S.reason[id] || REASONS[0]; q.status = 'declined';
     logAudit(`You (Registrar) declined ${q.title}: ${q.reason}`);
-    render(); toast(`${q.title} declined. They've been notified`);
+    syncPush(q); render(); toast(`${q.title} declined. They've been notified`);
   },
   continueDemo(){ S.role = 'student'; S.persona = 'student'; S.user = {name:'Chidi Okafor', email:'chidi.o@student.run.edu.ng', matric:'RUN/CSC/22/1043', role:'student'}; S.userRole = 'student'; S.stage = 'app'; S.tab = S.screen = 'home'; render(); },
   signout(){
@@ -3135,6 +3141,40 @@ function startSplash(){ setTimeout(() => { if(S.stage === 'splash'){ S.stage = '
 const returning = loadAuth();
 render();
 
+
+
+/* ---------- shared sign-up requests (all phones see the same list) ---------- */
+const SYNC_URL = 'https://fvyenmqoxwvrmmxlqxoj.supabase.co/rest/v1/proto_requests';
+const SYNC_H = {apikey:VCAI_KEY, 'Content-Type':'application/json'};
+const isShared = q => /^rs/.test(q.id);
+let syncSig = '';
+async function syncPush(q){
+  try{
+    await fetch(SYNC_URL + '?on_conflict=id', {method:'POST', headers:{...SYNC_H, Prefer:'resolution=merge-duplicates,return=minimal'}, body:JSON.stringify([{id:q.id, data:q, updated_at:new Date().toISOString()}])});
+    syncSig = '';
+  }catch(e){}
+}
+async function syncPull(){
+  try{
+    const r = await fetch(SYNC_URL + '?select=id,data,updated_at&order=updated_at.desc&limit=100', {headers:SYNC_H});
+    if(!r.ok) return;
+    const rows = await r.json();
+    const sig = JSON.stringify(rows.map(x => [x.id, x.updated_at]));
+    if(sig === syncSig) return;
+    syncSig = sig;
+    rows.forEach(x => {
+      const i = S.requests.findIndex(q => q.id === x.id);
+      if(i >= 0) S.requests[i] = x.data; else S.requests.unshift(x.data);
+      if(x.data.status === 'approved') listApprovedVendor(x.data);
+    });
+    S.requests = S.requests.filter(q => !isShared(q) || rows.some(x => x.id === q.id) || Date.now() - (q.createdAt || 0) < 20000);
+    const a = document.activeElement;
+    if(!(a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render();
+  }catch(e){}
+}
+setInterval(() => { if(!document.hidden) syncPull(); }, 4000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) syncPull(); });
+setTimeout(syncPull, 600);
 
 /* ---------- guided demo ---------- */
 let demoI = -1, demoV = null, demoO = null;
