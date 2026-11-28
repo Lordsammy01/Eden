@@ -2795,7 +2795,12 @@ const ACT = {
   mode(id){ S.authMode = id; S.err = ''; render(); },
   eye(){ S.showPass = !S.showPass; render(); },
   social(){ toast('Google and Apple sign-in arrive after launch'); },
-  demo(){ S.form = {name:'', email:'chidi.o@student.run.edu.ng', id:'', pass:'demopass1'}; S.userRole = 'student'; S.err = ''; render(); },
+  demo(){
+    const gk = {academic:'academic', nonacademic:'nonacademic', vendor:'vendor', management:'admin'}[S.userRole];
+    if(gk){ S.authMode = 'signin'; S.form = {name:'', email:GATE_META[gk].demoEmail, id:'', pass:'demopass1'}; }
+    else { S.form = {name:'', email:'chidi.o@student.run.edu.ng', id:'', pass:'demopass1'}; S.userRole = 'student'; }
+    S.err = ''; render();
+  },
   submit(){
     if(S.busy) return;
     const r = roleOf(S.userRole), f = S.form, su = S.authMode === 'signup', email = f.email.trim();
