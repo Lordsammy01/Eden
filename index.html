@@ -563,7 +563,7 @@ h1,h2,h3,.disp,.tb .h1,.tb .title,.walletchip b,.tile.hero b,.headline,.wcard .a
 </svg>
 <button id="devbtn" aria-label="Switch view or reset demo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
 <header class="top">
-  <div class="brand"><b>EDEN</b><span>Phase 1 prototype · Redeemer's University</span></div>
+  <div class="brand"><b>EDEN</b><span>Phase 1 prototype · Redeemer's University · build 28 Nov</span></div>
   <div class="roles" id="roles" role="group" aria-label="View as"></div>
   <div class="switches">
     <label class="sw"><input type="checkbox" id="off"> Weak network</label>
@@ -1806,7 +1806,8 @@ function welcomeScreen(){
     <div class="nx-copy"><h1>${s.l1}<br><em>${s.l2}</em></h1><p>${s.d}</p></div>
     <div class="nx-foot"><div class="dots" aria-hidden="true">${SLIDES.map((_, i) => `<b class="${i === S.slide ? 'on' : ''}"></b>`).join('')}</div>
       <button class="btn" data-act="nextSlide">${last ? 'Get started' : 'Next'} ${ic('arrow', 18)}</button>
-      <button class="nx-link" data-act="haveAcct">I already have an account</button></div></div>`;
+      <button class="nx-link" data-act="haveAcct">I already have an account</button>
+      <button class="nx-link" data-demo="again">Take the guided tour</button></div></div>`;
 }
 function roleScreen(){
   return `<div class="plain nxp"><div class="nxp-hero">${sbar()}<button class="iconbtn" data-act="stage" data-id="welcome" aria-label="Back">${ic('back')}</button><div class="nxp-brand"><img src="data:image/png;base64,${CREST}" alt=""><b>EDEN</b></div><h2 class="ptitle">Select your role</h2><p class="psub2">Choose the option that best describes you</p><i class="c1"></i><i class="c2"></i></div><div class="nxp-sheet"><div class="pad">
