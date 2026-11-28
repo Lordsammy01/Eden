@@ -1851,7 +1851,7 @@ function pendingScreen(){
     btns = '<button class="btn ghost" data-act="stage" data-id="auth">Back to sign in</button>';
   } else if(q.status === 'pending'){
     p = `Management reviews ${r.name.toLowerCase()} accounts before they can sign in.${q.needs > 1 ? ` Management accounts need two administrators (${q.by.length} of ${q.needs} so far).` : ''} We'll email ${esc(q.email)} once it's done.`;
-    btns = '<button class="btn amber" data-act="goAdmin">Review it as Management</button><button class="btn ghost" data-act="stage" data-id="auth">Back to sign in</button>';
+    btns = '<button class="btn ghost" data-act="stage" data-id="auth">Back to sign in</button>';
   } else if(q.status === 'approved'){
     icon = 'check'; h = 'You\'re approved';
     if(q.role === 'vendor'){
