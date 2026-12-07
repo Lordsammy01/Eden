@@ -808,7 +808,7 @@ function initState(){
     audit:[{t:'Yesterday', text:'Bursar approved Prof. A. Adeyemi (1 of 2)'}, {t:'Last week', text:'You (Registrar) approved Manna Palace'}],
     reqTab:'pending', reason:{}, reqSeq:5, myReq:null, verseSeen:{},
     complaints:[{id:1, from:'Amaka O.', role:'Student', text:'My delivery intern marked my order as delivered but I never got it — can someone look into this?', at:'Yesterday', status:'open'}],
-    complaintSeq:1, vcai:{open:false, msgs:[]}, proj:{students:6000, active:30, perWeek:2, aov:3000, weeks:30, take:11, share:50},
+    complaintSeq:1, seen:{}, vcai:{open:false, msgs:[]}, proj:{students:6000, active:30, perWeek:2, aov:3000, weeks:30, take:11, share:50},
     checklist:[
       {t:'Vendor commission agreements signed', d:true},
       {t:'Delivery intern pay and training agreed', d:false},
@@ -1090,10 +1090,10 @@ function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); c
 
 /* ---------- order engine ---------- */
 function setStatus(o, s){
-  o.status = s; o.at[s] = nowT();
+  o.status = s; o.at[s] = nowT(); o.rev = (o.rev || 0) + 1; if(o.dev) orderPush(o);
   if(s === 'pickedup' && !o.rider) o.rider = 'Tunde A.';
   if(s === 'delivered' && o.by === 'you' && o.rider){ S.riderEarn += o.riderPay; S.riderDone += 1; }
-  if(s === 'rejected' && o.by === 'you') refund(o, 'Kitchen declined');
+  if(s === 'rejected' && o.by === 'you' && !o.refunded){ o.refunded = true; refund(o, 'Kitchen declined'); }
   if(o.by === 'you') toast(`Order #${o.id}: ${LABEL[s].toLowerCase()}`);
 }
 function refund(o, why){
@@ -1320,6 +1320,10 @@ function genPhone(name){
 }
 function phoneFor(name){ return S.phones[name] || genPhone(name); }
 function chatSide(){ return PERSONAS.includes(S.role) ? 'student' : 'counterpart'; }
+function chatSideFor(kind){ return kind === 'mgmt' ? (S.role === 'admin' ? 'mgmt' : 'user') : chatSide(); }
+function chatBubbles(msgs, side){ return msgs.length ? msgs.map(m => `<div class="bub ${m.role === side ? 'me' : ''}">${esc(m.text)}</div>`).join('') : '<p style="color:var(--muted);font-size:13.5px">No messages yet. Say hello.</p>'; }
+function myMgmtKey(){ return String(roleIdentity().key || '').toLowerCase(); }
+function msgMgmtBtn(){ if(S.role === 'admin') return ''; const k = myMgmtKey(); return `<button class="avbtn" style="background:var(--tint);color:var(--brandText);display:grid;place-items:center" data-act="openChat" data-kind="mgmt" data-id="${esc(k)}" data-with="Management" data-ctx="Questions or problems? Management will reply here." aria-label="Message Management">${ic('chat', 18)}</button>`; }
 function msgBtn(kind, id, withName, ctx){ return `<button class="iconbtn" style="background:var(--tint);color:var(--brandText)" data-act="openChat" data-kind="${kind}" data-id="${id}" data-with="${esc(withName)}" data-ctx="${esc(ctx)}" aria-label="Message ${esc(withName)}">${ic('chat', 16)}</button>`; }
 function callBtn(withName){ return `<button class="iconbtn" style="background:var(--tint);color:var(--brandText)" data-act="startCall" data-with="${esc(withName)}" aria-label="Call ${esc(withName)}">${ic('phone', 16)}</button>`; }
 function contactRow(kind, id, withName, ctx){
@@ -1337,7 +1341,7 @@ function roleIdentity(){
   if(S.role === 'admin') return {key:'management', name:'Management', sub:'University Administration'};
   return {key:S.user.email, name:S.user.name, sub:''};
 }
-function roleAvatarBtn(){ const id = roleIdentity(); return `<button class="avbtn" data-act="openRoleProfile" aria-label="Profile">${avatarSpan(id.key, id.name)}</button>`; }
+function roleAvatarBtn(){ const id = roleIdentity(); return `${msgMgmtBtn()}<button class="avbtn" data-act="openRoleProfile" aria-label="Profile">${avatarSpan(id.key, id.name)}</button>`; }
 /* ---------- in-app call ---------- */
 let callTimerId = null;
 function fmtCallTime(sec){ const m = Math.floor(sec / 60), s2 = sec % 60; return `${m}:${String(s2).padStart(2, '0')}`; }
@@ -1630,11 +1634,11 @@ function sheetHtml(){
         ? `<div class="note ok" style="margin-top:12px"><span>Thanks for rating this order \u2014 ${starsReadonly(o.rating)}</span></div>`
         : `<div class="pcard" style="margin-top:12px"><b style="display:block;margin-bottom:8px">Rate this order</b>${starPicker('mkt', S.rateForm.mkt || 0)}<button class="btn sm" style="margin-top:10px" data-act="submitMktRating" data-id="${o.id}" ${!S.rateForm.mkt ? 'disabled' : ''}>Submit rating</button></div>`) : ''}`;
   } else if(s.type === 'chat'){
-    const key = chatKey(s.kind, s.id), msgs = S.chats[key] || [], phone = phoneFor(s.with), side = chatSide();
+    const key = chatKey(s.kind, s.id), msgs = S.chats[key] || [], phone = phoneFor(s.with), side = chatSideFor(s.kind);
     inner = `<h3>${esc(s.with)}</h3><p>${esc(s.ctx || '')}</p>
       <button class="btn ghost" style="margin-bottom:6px;display:flex;justify-content:center;gap:8px" data-act="startCall" data-with="${esc(s.with)}">${ic('phone', 18)} Call ${esc(s.with)}</button>
       <p class="swap" style="margin:-2px 0 14px"><a href="tel:${phone.replace(/\s/g, '')}" style="color:var(--muted);font-size:12.5px">or call ${phone} from your phone</a></p>
-      <div class="chat">${msgs.length ? msgs.map(m => `<div class="bub ${m.role === side ? 'me' : ''}">${esc(m.text)}</div>`).join('') : '<p style="color:var(--muted);font-size:13.5px">No messages yet. Say hello.</p>'}</div>
+      <div class="chat" id="chatBox">${chatBubbles(msgs, side)}</div>
       <div class="crow"><input data-chatmsg placeholder="Message ${esc(s.with)}" value="${esc(S.chatDraft)}" aria-label="Message ${esc(s.with)}"><button data-act="sendChat" aria-label="Send">${ic('send', 16)}</button></div>`;
   } else if(s.type === 'personProfile'){
     const p = personOf(s.id), isFriend = S.friends.includes(p.id), pending = S.friendRequests[p.id];
@@ -1890,6 +1894,7 @@ function profileScreen(){
     <div class="pcard"><h3>Phone number</h3><p>Used for calls with vendors, drivers and service providers.</p>
       <div class="in" style="margin-bottom:10px"><input data-phonefield value="${esc(S.phones[shortOf(u)] || '')}" placeholder="${phoneFor(shortOf(u))}" aria-label="Phone number"></div>
       <button class="btn sm ghost" data-act="savePhone" data-id="${esc(shortOf(u))}">Save</button></div>
+    <div class="pcard"><h3>Contact Management</h3><p>Questions, problems or feedback go straight to the Management team.</p>${contactRow('mgmt', myMgmtKey(), 'Management', 'Management will reply here.')}</div>
     <button class="btn ghost" style="margin-bottom:10px" data-act="privacy">Data and privacy (NDPA)</button>
     <button class="btn danger" data-act="signout">${ic('logout', 18)} Sign out</button>`;
   return frame(hdr, body, navbar());
@@ -2271,7 +2276,7 @@ function ocard(o, actions){
   const loc = locById(o.loc);
   const batched = S.orders.some(x => x.id !== o.id && x.vendorId === o.vendorId && x.loc === o.loc && isLive(x));
   const byName = o.by === 'you' ? shortOf(S.users[o.persona || 'student']) : o.by;
-  return `<div class="ocard"><div class="hd"><b>#${o.id} · ${byName}</b><span style="display:flex;gap:6px;align-items:center">${msgBtn('ordervendor', o.id, byName, `About order #${o.id}`)}${callBtn(byName)}<span class="chip ${CHIP[o.status]}">${LABEL[o.status]}</span></span></div>
+  return `<div class="ocard"><div class="hd"><b>#${o.id} · ${byName}${o.dev ? ' · Live' : ''}</b><span style="display:flex;gap:6px;align-items:center">${msgBtn('ordervendor', o.id, byName, `About order #${o.id}`)}${callBtn(byName)}<span class="chip ${CHIP[o.status]}">${LABEL[o.status]}</span></span></div>
     <ul>${o.items.map(i => `<li><span>${i.qty} × ${i.name}</span><span>${N(i.price * i.qty)}</span></li>`).join('')}</ul>
     <div class="to">${ic('pin',14)} ${loc.name}${batched ? '<span class="tag">Batch with another order</span>' : ''}${o.rider && o.status === 'pickedup' ? `<span class="tag">Rider: ${o.rider}</span>` : ''}</div>
     ${actions || ''}</div>`;
@@ -2405,7 +2410,7 @@ function approvalsPanel(){
   const tab = (id, l) => `<button data-act="reqTab" data-id="${id}" aria-pressed="${S.reqTab === id}">${l} (${cnt(id)})</button>`;
   return `<div class="panel"><h3>Account approvals</h3><p class="muted">Vendors, staff and Management can't use EDEN until an administrator confirms them here. Students verify automatically with their university email.</p>
     <div class="tabs">${tab('pending', 'Pending')}${tab('approved', 'Approved')}${tab('declined', 'Declined')}</div>
-    <p class="muted" style="margin:6px 0 0;font-size:12.5px">Sign-ups from any phone appear here within a few seconds. <button class="link" data-act="clearShared">Clear shared sign-ups</button></p>
+    <p class="muted" style="margin:6px 0 0;font-size:12.5px">Sign-ups, orders and messages from any phone appear within a few seconds. <button class="link" data-act="clearShared">Clear shared data</button></p>
     ${list.length ? list.map(reqCard).join('') : `<div class="empty" style="padding:22px 6px"><b>Nothing ${S.reqTab === 'pending' ? 'waiting' : S.reqTab}</b>${S.reqTab === 'pending' ? 'New sign-ups from vendors and staff will appear here.' : ''}</div>`}</div>`;
 }
 function projCalc(){
@@ -2438,6 +2443,15 @@ function projPanel(){
     <div id="projOut">${projOut()}</div>
     <p class="muted" style="margin-top:10px">The platform take follows this prototype's own split: 8% from the kitchen, 25% of the delivery fee and a ${N(50)} service fee, about 11% of a ${N(3500)} order. The university share is a placeholder for what you negotiate.</p></div>`;
 }
+function mgmtInbox(){
+  const keys = Object.keys(S.chats).filter(k => k.startsWith('mgmt:') && S.chats[k].length);
+  const rows = keys.map(k => { const m = S.chats[k], last = m[m.length - 1], other = [...m].reverse().find(x => x.role === 'user'); return {k, last, name:other ? other.fromName : k.slice(5), role:other ? other.fromRole : '', unread:last.role === 'user' && (S.seen[k] || 0) < m.length}; }).sort((a, b) => b.last.ts - a.last.ts);
+  const roleName = r => ({student:'Student', academic:'Academic staff', nonacademic:'Non-academic staff', vendor:'Vendor', rider:'Delivery intern', driver:'Driver', provider:'Service provider', seller:'Seller'}[r] || '');
+  const people = S.requests.filter(q => q.status === 'approved' && q.email).slice(0, 12);
+  return `<div class="panel" id="inboxPanel"><h3>Messages</h3><p class="muted">Anyone can message Management from their profile or header. Replies appear on their phone within a few seconds.</p>
+    ${rows.length ? rows.map(r => `<button class="req" style="width:100%;text-align:left;cursor:pointer" data-act="openChat" data-kind="mgmt" data-id="${esc(r.k.slice(5))}" data-with="${esc(r.name)}" data-ctx="${esc(roleName(r.role))}"><div class="top2"><div><b>${esc(r.name)}</b><div class="sub">${roleName(r.role)} · ${esc(r.last.at)}</div></div>${r.unread ? '<span class="chip c-amber">New</span>' : ''}</div><p style="margin:6px 0 0">${esc(r.last.text.slice(0, 90))}</p></button>`).join('') : '<div class="empty" style="padding:18px 6px"><b>No messages yet</b>When someone writes to Management it lands here.</div>'}
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Message someone</summary><div style="display:grid;gap:8px;margin-top:8px">${people.length ? people.map(q => `<button class="btn sm ghost" data-act="openChat" data-kind="mgmt" data-id="${esc(q.email)}" data-with="${esc(q.title)}" data-ctx="${esc(roleName(q.role === 'management' ? '' : q.role) || q.role)}">${esc(q.title)}</button>`).join('') : '<span class="muted">No approved accounts yet.</span>'}</div></details></div>`;
+}
 function adminView(){
   const mine = S.orders.filter(o => o.by === 'you' && o.status !== 'cancelled' && o.status !== 'rejected' && o.status !== 'queued' && o.id >= 1042);
   const live = S.orders.filter(isLive);
@@ -2457,6 +2471,7 @@ function adminView(){
       <div class="stat"><small>Open complaints</small><b>${S.complaints.filter(c => c.status === 'open').length}</b><i>escalated by ${VCAI_NAME}</i></div>
     </div>
     ${projPanel()}
+    ${mgmtInbox()}
     ${approvalsPanel()}
     <div class="grid2"><div>
       <div class="panel"><h3>Live orders</h3><div class="scrollx"><table><thead><tr><th>Order</th><th>Kitchen</th><th>Deliver to</th><th>Status</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -2594,7 +2609,7 @@ const ACT = {
     if(r.fare){ S.w[r.persona] += r.fare; S.tx[r.persona].unshift({label:`Refund \u00b7 ${rideTypeOf(r.type).name} (cancelled)`, amt:r.fare, status:'Refunded', when:nowT()}); }
     render(); toast(`Ride cancelled${r.fare ? ' and refunded' : ''}`);
   },
-  openChat(id, el){ S.sheet = {type:'chat', kind:el.dataset.kind, id:+id, with:el.dataset.with, ctx:el.dataset.ctx}; S.chatDraft = ''; render(); },
+  openChat(id, el){ const k = el.dataset.kind; S.sheet = {type:'chat', kind:k, id:(k === 'mgmt' ? String(id).toLowerCase() : (isNaN(+id) ? id : +id)), with:el.dataset.with, ctx:el.dataset.ctx}; S.seen[chatKey(k, S.sheet.id)] = (S.chats[chatKey(k, S.sheet.id)] || []).length; S.chatDraft = ''; render(); },
   openRoleProfile(){ S.sheet = {type:'roleProfile'}; render(); },
   openPersonProfile(id){ S.sheet = {type:'personProfile', id}; render(); },
   openPersonDm(id){
@@ -2709,8 +2724,10 @@ const ACT = {
     const sh = S.sheet; if(!sh || sh.type !== 'chat') return;
     const txt = S.chatDraft.trim(); if(!txt) return;
     const key = chatKey(sh.kind, sh.id);
-    (S.chats[key] = S.chats[key] || []).push({role:chatSide(), text:txt, at:nowT()});
+    const m = {id:DEV + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, role:chatSideFor(sh.kind), text:txt, at:nowT(), ts:Date.now(), fromName:roleIdentity().name, fromRole:S.role};
+    (S.chats[key] = S.chats[key] || []).push(m); msgPush(m);
     S.chatDraft = ''; render();
+    setTimeout(() => { const b = document.getElementById('chatBox'); if(b) b.scrollTop = b.scrollHeight; }, 20);
   },
   enableGeo(){
     try{
@@ -2927,9 +2944,13 @@ const ACT = {
     syncPush(q); render();
   },
   async clearShared(){
-    if(!confirm('Remove all sign-up requests made on any phone? Built-in examples stay.')) return;
-    try{ await fetch(SYNC_URL + '?id=like.rs*', {method:'DELETE', headers:SYNC_H}); }catch(e){}
-    S.requests = S.requests.filter(q => !isShared(q)); syncSig = ''; render(); toast('Shared sign-ups cleared');
+    if(!confirm('Remove all shared sign-ups, live orders and chats from every phone? Built-in examples stay.')) return;
+    try{
+      await fetch(SYNC_URL + '?id=like.rs*', {method:'DELETE', headers:SYNC_H});
+      await fetch(SYNC_BASE + 'proto_orders?id=not.is.null', {method:'DELETE', headers:SYNC_H});
+      await fetch(SYNC_BASE + 'proto_msgs?id=not.is.null', {method:'DELETE', headers:SYNC_H});
+    }catch(e){}
+    S.requests = S.requests.filter(q => !isShared(q)); S.orders = S.orders.filter(o => !o.dev); S.chats = {}; syncSig = ''; Object.keys(sigs).forEach(k => sigs[k] = ''); render(); toast('Shared data cleared');
   },
   reqDecline(id){
     const q = S.requests.find(x => x.id === id); if(!q || q.status !== 'pending') return;
@@ -3005,10 +3026,10 @@ const ACT = {
   place(){
     const q = quote();
     if(!q.count || q.total > S.wallet) return;
-    const o = {id:S.nextId++, vendorId:S.cart.vendorId, by:'you', persona:S.persona, items:q.lines.map(l => ({id:l.id, name:l.name, price:l.price, qty:l.qty})), loc:S.loc,
+    const o = {id:newOrderId(), dev:DEV, byName:shortOf(S.users[S.persona]), rev:1, vendorId:S.cart.vendorId, by:'you', persona:S.persona, items:q.lines.map(l => ({id:l.id, name:l.name, price:l.price, qty:l.qty})), loc:S.loc,
       subtotal:q.subtotal, delivery:q.delivery, service:q.service, total:q.total, riderPay:q.rider, batched:q.batched, at:{}, status:S.offline ? 'queued' : 'placed'};
     if(!S.offline) o.at.placed = nowT();
-    S.orders.push(o);
+    S.orders.push(o); if(!S.offline) orderPush(o);
     S.wallet -= q.total;
     S.txs.unshift({label:`Order #${o.id} · ${vendorById(o.vendorId).name}`, amt:-q.total, status:S.offline ? 'Held until sent' : 'Paid', when:nowT()});
     S.vendorView = o.vendorId;
@@ -3021,7 +3042,7 @@ const ACT = {
   cancel(id){
     const o = S.orders.find(x => x.id === +id);
     if(!o || !['placed','queued'].includes(o.status)) return;
-    o.status = 'cancelled'; o.at.cancelled = nowT();
+    o.status = 'cancelled'; o.at.cancelled = nowT(); o.refunded = true; o.rev = (o.rev || 0) + 1; if(o.dev) orderPush(o);
     refund(o, 'you cancelled'); render(); toast('Cancelled and refunded');
   },
   /* rider */
@@ -3172,9 +3193,77 @@ async function syncPull(){
     if(!(a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render();
   }catch(e){}
 }
-setInterval(() => { if(!document.hidden) syncPull(); }, 4000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden) syncPull(); });
-setTimeout(syncPull, 600);
+
+/* ---------- shared live orders and chats ---------- */
+const SYNC_BASE = 'https://fvyenmqoxwvrmmxlqxoj.supabase.co/rest/v1/';
+const DEV = (() => { try{ let d = localStorage.getItem('eden-dev'); if(!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('eden-dev', d); } return d; }catch(e){ return Math.random().toString(36).slice(2, 10); } })();
+const sigs = {};
+let msgsReady = false;
+function newOrderId(){ let n = Math.floor(Date.now() / 10000) - 179000000 + 2000; while(S.orders.some(o => o.id === n)) n++; return n; }
+async function tPush(table, id, data){
+  try{ await fetch(SYNC_BASE + table + '?on_conflict=id', {method:'POST', headers:{...SYNC_H, Prefer:'resolution=merge-duplicates,return=minimal'}, body:JSON.stringify([{id:String(id), data, updated_at:new Date().toISOString()}])}); sigs[table] = ''; }catch(e){}
+}
+function demoOn(){ return typeof demoI !== 'undefined' && demoI >= 0; }
+function orderPush(o){ if(demoOn()) return; const d = {...o}; delete d.by; tPush('proto_orders', o.id, d); }
+function msgPush(m){ if(demoOn()) return; tPush('proto_msgs', m.id, m); }
+async function tPull(table, limit, dir){
+  try{
+    const r = await fetch(SYNC_BASE + table + '?select=id,data,updated_at&order=updated_at.' + dir + '&limit=' + limit, {headers:SYNC_H});
+    if(!r.ok) return null;
+    const rows = await r.json();
+    const sig = JSON.stringify(rows.map(x => [x.id, x.updated_at]));
+    if(sig === sigs[table]) return null;
+    sigs[table] = sig; return rows;
+  }catch(e){ return null; }
+}
+function canRerender(){ const a = document.activeElement; return !(a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
+async function pullOrders(){
+  if(demoOn()) return;
+  const rows = await tPull('proto_orders', 80, 'desc'); if(!rows) return;
+  let changed = false;
+  rows.forEach(x => {
+    const r = x.data, mine = r.dev === DEV; let o = S.orders.find(y => y.id === r.id);
+    if(!o){ o = {...r, by:mine ? 'you' : (r.byName || 'Customer')}; if(!mine) delete o.persona; S.orders.push(o); changed = true; return; }
+    if((r.rev || 0) <= (o.rev || 0)) return;
+    const prev = o.status, by = o.by, persona = o.persona;
+    Object.assign(o, r, {by, persona}); changed = true;
+    if(o.by === 'you' && prev !== o.status){
+      if(o.status === 'rejected' && !o.refunded){ o.refunded = true; refund(o, 'Kitchen declined'); }
+      toast(`Order #${o.id}: ${(LABEL[o.status] || o.status).toLowerCase()}`);
+    }
+  });
+  if(changed && canRerender()) render();
+}
+async function pullMsgs(){
+  if(demoOn()) return;
+  const rows = await tPull('proto_msgs', 500, 'asc'); if(!rows) return;
+  let fresh = [];
+  rows.forEach(x => {
+    const m = x.data, list = (S.chats[m.key] = S.chats[m.key] || []);
+    if(list.some(y => y.id === m.id)) return;
+    list.push(m); list.sort((a, b) => a.ts - b.ts); fresh.push(m);
+  });
+  if(!fresh.length) return;
+  const sh = S.sheet, openKey = sh && sh.type === 'chat' ? chatKey(sh.kind, sh.id) : null;
+  if(msgsReady){
+    fresh.forEach(m => {
+      const kind = m.key.split(':')[0];
+      if(m.role === chatSideFor(kind) || m.key === openKey) return;
+      let rel = false;
+      if(kind === 'mgmt') rel = S.role === 'admin' || m.key === 'mgmt:' + myMgmtKey();
+      else { const o = S.orders.find(y => String(y.id) === m.key.split(':')[1]); rel = !!o && (o.by === 'you' || (S.role === 'vendor' && o.vendorId === S.vendorView) || S.role === 'rider' || S.role === 'admin'); }
+      if(rel) toast(`New message from ${m.fromName || 'someone'}`);
+    });
+  }
+  msgsReady = true;
+  const box = document.getElementById('chatBox');
+  if(openKey && box){ box.innerHTML = chatBubbles(S.chats[openKey] || [], chatSideFor(sh.kind)); box.scrollTop = box.scrollHeight; S.seen[openKey] = (S.chats[openKey] || []).length; }
+  else if(canRerender()) render();
+}
+function syncAll(){ syncPull(); pullOrders(); pullMsgs(); }
+setInterval(() => { if(!document.hidden) syncAll(); }, 3000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) syncAll(); });
+setTimeout(syncAll, 600);
 
 /* ---------- guided demo ---------- */
 let demoI = -1, demoV = null, demoO = null;
