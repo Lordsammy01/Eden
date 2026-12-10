@@ -417,6 +417,14 @@ h1,h2,h3,.disp,.tb .h1,.tb .title,.walletchip b,.tile.hero b,.headline,.wcard .a
 .vrow{border-radius:18px;box-shadow:var(--shadow)}
 .hhead{gap:12px}
 .hhead .hg{flex:1;min-width:0}
+.ringp{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:ringp 1.6s ease-out infinite}.ringp.r2{animation-delay:.8s}@keyframes ringp{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+.lb{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;color:var(--ink);min-width:44px}
+.lb .lbi{position:relative;width:38px;height:38px;border-radius:12px;background:var(--tint);color:var(--brandText);display:grid;place-items:center;overflow:visible}
+.lb .lbi .avatar{width:38px;height:38px;font-size:13px}
+.lb .lbi i{position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#EF4444;border:2px solid var(--surface)}
+.lb .lbt{font-size:10px;font-weight:700;line-height:1;color:var(--muted);white-space:nowrap}
+.lb.out .lbi{color:var(--danger)}
+.lbrow{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
 .bell{position:relative;width:42px;height:42px;border-radius:50%;background:var(--tint);color:var(--brandText);display:grid;place-items:center;flex:none}
 .bell i{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:#EF4444;border:2px solid var(--surface)}
 .bcard{position:relative;overflow:hidden;background:var(--hdrGrad);color:#fff;border-radius:22px;padding:18px 18px 16px;box-shadow:0 18px 30px -18px rgba(20,18,107,.7)}
@@ -1164,7 +1172,7 @@ function homeScreen(){
   const p = S.persona, u = S.user;
   const a = visibleAnn(p)[0] || {title:'No announcements yet', from:'', t:''};
   const loc = locById(S.loc);
-  const hdr = tb(`<div class="tb-row hhead"><button class="avbtn" data-act="tab" data-id="profile" aria-label="Your profile">${avatarHtml()}</button><div class="hg"><div class="sm">Good afternoon${p !== 'student' && u.unit ? ' \u00b7 ' + esc(u.unit) : ','}</div><div class="h1">${esc(greetName())}</div></div><button class="bell" data-act="tab" data-id="updates" aria-label="Announcements">${ic('bell', 20)}${visibleAnn(p).length ? '<i></i>' : ''}</button></div>`);
+  const hdr = tb(`<div class="tb-row hhead">${lb('data-act="tab" data-id="profile"', avatarHtml(), 'Profile')}<div class="hg"><div class="sm">Good afternoon${p !== 'student' && u.unit ? ' \u00b7 ' + esc(u.unit) : ','}</div><div class="h1">${esc(greetName())}</div></div>${lb('data-act="tab" data-id="updates"', ic('bell', 20), 'Updates', visibleAnn(p).length)}</div>`);
   const bal = `<div class="bcard"><i class="arc"></i><i class="arc2"></i><div class="lbl">${ic('wallet', 16)} Wallet balance</div><div class="bamt">${N(S.wallet)}</div><div class="bf"><span>Pay for food, rides and more</span><button class="btn sm" data-act="topup">+ Top up</button></div></div>
     <div class="qrow">
       <button data-act="kitchens"><span class="qi">${icd('fork', 32)}</span>Food</button>
@@ -1323,9 +1331,10 @@ function chatSide(){ return PERSONAS.includes(S.role) ? 'student' : 'counterpart
 function chatSideFor(kind){ return kind === 'mgmt' ? (S.role === 'admin' ? 'mgmt' : 'user') : chatSide(); }
 function chatBubbles(msgs, side){ return msgs.length ? msgs.map(m => `<div class="bub ${m.role === side ? 'me' : ''}">${esc(m.text)}</div>`).join('') : '<p style="color:var(--muted);font-size:13.5px">No messages yet. Say hello.</p>'; }
 function myMgmtKey(){ return String(roleIdentity().key || '').toLowerCase(); }
-function msgMgmtBtn(){ if(S.role === 'admin') return ''; const k = myMgmtKey(); return `<button class="avbtn" style="background:var(--tint);color:var(--brandText);display:grid;place-items:center" data-act="openChat" data-kind="mgmt" data-id="${esc(k)}" data-with="Management" data-ctx="Questions or problems? Management will reply here." aria-label="Message Management">${ic('chat', 18)}</button>`; }
-function msgBtn(kind, id, withName, ctx){ return `<button class="iconbtn" style="background:var(--tint);color:var(--brandText)" data-act="openChat" data-kind="${kind}" data-id="${id}" data-with="${esc(withName)}" data-ctx="${esc(ctx)}" aria-label="Message ${esc(withName)}">${ic('chat', 16)}</button>`; }
-function callBtn(withName){ return `<button class="iconbtn" style="background:var(--tint);color:var(--brandText)" data-act="startCall" data-with="${esc(withName)}" aria-label="Call ${esc(withName)}">${ic('phone', 16)}</button>`; }
+function lb(attrs, inner, label, dot){ return `<button class="lb" ${attrs} aria-label="${label}"><span class="lbi">${inner}${dot ? '<i></i>' : ''}</span><span class="lbt">${label}</span></button>`; }
+function msgMgmtBtn(){ if(S.role === 'admin') return ''; const k = myMgmtKey(); return lb(`data-act="openChat" data-kind="mgmt" data-id="${esc(k)}" data-with="Management" data-ctx="Questions or problems? Management will reply here."`, ic('chat', 18), 'Mgmt chat'); }
+function msgBtn(kind, id, withName, ctx){ return lb(`data-act="openChat" data-kind="${kind}" data-id="${id}" data-with="${esc(withName)}" data-ctx="${esc(ctx)}"`, ic('chat', 16), 'Chat'); }
+function callBtn(withName){ return lb(`data-act="startCall" data-with="${esc(withName)}"`, ic('phone', 16), 'Call'); }
 function contactRow(kind, id, withName, ctx){
   return `<div style="display:flex;gap:8px;margin-top:8px">
     <button class="btn ghost" style="flex:1" data-act="openChat" data-kind="${kind}" data-id="${id}" data-with="${esc(withName)}" data-ctx="${esc(ctx)}">${ic('chat', 18)} Message</button>
@@ -1341,7 +1350,9 @@ function roleIdentity(){
   if(S.role === 'admin') return {key:'management', name:'Management', sub:'University Administration'};
   return {key:S.user.email, name:S.user.name, sub:''};
 }
-function roleAvatarBtn(){ const id = roleIdentity(); return `${msgMgmtBtn()}<button class="avbtn" data-act="openRoleProfile" aria-label="Profile">${avatarSpan(id.key, id.name)}</button>`; }
+function roleAvatarBtn(){ const id = roleIdentity(); return `${msgMgmtBtn()}${lb('data-act="openRoleProfile"', avatarSpan(id.key, id.name), 'Profile')}`; }
+function upBtn(){ return lb('data-act="openOpUpdates"', ic('bell', 18), 'Updates'); }
+function outBtn(){ return lb('data-act="signout" data-x="1"', ic('logout', 18), 'Sign out').replace('class="lb"','class="lb out"'); }
 /* ---------- in-app call ---------- */
 let callTimerId = null;
 function fmtCallTime(sec){ const m = Math.floor(sec / 60), s2 = sec % 60; return `${m}:${String(s2).padStart(2, '0')}`; }
@@ -1354,12 +1365,21 @@ function startCallTimer(){
 function clearCallTimer(){ if(callTimerId !== null){ clearInterval(callTimerId); callTimerId = null; } }
 function callOverlay(){
   const c = S.call; if(!c.open) return '';
+  const incoming = c.dir === 'in' && c.status === 'ringing';
+  const label = incoming ? 'Incoming call\u2026' : c.status === 'calling' ? 'Ringing\u2026' : c.status === 'connected' ? fmtCallTime(c.seconds) : c.status === 'noanswer' ? 'No answer' : c.status === 'declined' ? 'Call declined' : 'Call ended';
+  const pulse = (incoming || c.status === 'calling') ? `<span class="ringp"></span><span class="ringp r2"></span>` : '';
+  const btn = (bg, act, rot, aria, txt) => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><button style="width:68px;height:68px;border-radius:50%;background:${bg};color:#fff;display:grid;place-items:center;border:none;${rot ? 'transform:rotate(135deg)' : ''}" data-act="${act}" aria-label="${aria}">${ic('phone', 26)}</button><span style="font-size:12px;opacity:.85">${txt}</span></div>`;
+  const done = ['noanswer','declined','ended'].includes(c.status);
+  const bar = incoming ? `<div style="display:flex;gap:64px">${btn('var(--danger)', 'declineCall', true, 'Decline', 'Decline')}${btn('#16A34A', 'acceptCall', false, 'Accept', 'Accept')}</div>`
+    : done ? `<button class="btn" style="width:auto;padding:0 30px" data-act="endCall">Close</button>`
+    : btn('var(--danger)', 'endCall', true, 'End call', c.status === 'calling' ? 'Cancel' : 'End');
   return `<div style="position:fixed;inset:0;z-index:80;background:linear-gradient(170deg,#211C8C 0%,#14126B 55%,#0A0940 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 24px 48px;text-align:center">
-    <div></div>
-    <div><div class="avatar lg" style="margin:0 auto 18px;background:var(--amber);color:#14126B">${initials(c.withName)}</div>
+    <div style="font-size:12px;opacity:.7;letter-spacing:.08em;text-transform:uppercase">EDEN call</div>
+    <div><div style="position:relative;width:96px;height:96px;margin:0 auto 22px;display:grid;place-items:center">${pulse}<div class="avatar lg" style="background:var(--amber);color:#14126B;position:relative">${initials(c.withName)}</div></div>
       <div style="font-family:'Archivo Black',sans-serif;font-size:24px">${esc(c.withName)}</div>
-      <div style="opacity:.8;margin-top:8px;font-size:15px">${c.status === 'calling' ? 'Calling\u2026' : fmtCallTime(c.seconds)}</div></div>
-    <button style="width:68px;height:68px;border-radius:50%;background:var(--danger);color:#fff;display:grid;place-items:center;border:none;transform:rotate(135deg)" data-act="endCall" aria-label="End call">${ic('phone', 26)}</button>
+      <div style="opacity:.85;margin-top:8px;font-size:15px">${label}</div>
+      ${c.live && c.status === 'connected' ? '<div style="opacity:.55;margin-top:14px;font-size:11.5px;max-width:240px">Prototype: the call rings and connects between phones. Voice audio is not carried yet.</div>' : ''}</div>
+    ${bar}
   </div>`;
 }
 function trackScreen(){
@@ -2235,7 +2255,7 @@ function riderView(){
       ${active ? contactRow('orderrider', o.id, byName, `About order #${o.id}`) : ''}
       <button class="btn ${active ? '' : 'amber'}" style="margin-top:10px" data-act="${active ? 'rDone' : 'rTake'}" data-id="${o.id}">${active ? 'Mark delivered' : 'Accept and pick up'}</button></div>`;
   };
-  const hdr = tb(`<div class="tb-row"><div><div class="sm">Delivery intern · ★ ${riderRatingInfo().avg} (${riderRatingInfo().n})</div><div class="h1">Tunde A.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span><button class="iconbtn" data-act="openOpUpdates" aria-label="Updates">${ic('bell', 18)}</button>${roleAvatarBtn()}<button class="iconbtn" data-act="signout" aria-label="Sign out">${ic('logout', 18)}</button></div></div>
+  const hdr = tb(`<div class="tb-row"><div><div class="sm">Delivery intern · ★ ${riderRatingInfo().avg} (${riderRatingInfo().n})</div><div class="h1">Tunde A.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="walletchip"><span>Earned today · ${S.riderDone} drops</span><b>${N(S.riderEarn)}</b></div>`);
   const rv = S.riderReviews.slice(0, 2);
   const body = `${mine.length ? `<h2 style="margin-top:4px">In progress</h2>${mine.map(o => card(o, true)).join('')}` : ''}
@@ -2260,7 +2280,7 @@ function driverView(){
       ${active ? contactRow('ride', r.id, r.by || 'Student', `About their ${t.name.toLowerCase()}`) : ''}
       <button class="btn ${active ? '' : 'amber'}" style="margin-top:10px" data-act="${active ? ns.act : 'dAccept'}" data-id="${r.id}">${active ? ns.label : 'Accept ride'}</button></div>`;
   };
-  const hdr = tb(`<div class="tb-row"><div><div class="sm">Driver</div><div class="h1">Kenny O.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span><button class="iconbtn" data-act="openOpUpdates" aria-label="Updates">${ic('bell', 18)}</button>${roleAvatarBtn()}<button class="iconbtn" data-act="signout" aria-label="Sign out">${ic('logout', 18)}</button></div></div>
+  const hdr = tb(`<div class="tb-row"><div><div class="sm">Driver</div><div class="h1">Kenny O.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="walletchip"><span>Earned today \u00b7 ${S.driverDone} trips</span><b>${N(S.driverEarn)}</b></div>`);
   const toRate = S.rides.filter(r => r.driver === 'Kenny O.' && r.status === 'completed' && r.studentRating == null);
   const rateCard = r => `<button class="fcard" data-act="openRide" data-id="${r.id}"><div class="fhd"><b>${esc(r.by || 'Rider')}</b><span class="tag">${rideTypeOf(r.type).name}</span></div><small>${locById(r.pickup).name} \u2192 ${locById(r.drop).name}</small></button>`;
@@ -2310,7 +2330,7 @@ function vendorView(){
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <select class="sel" data-sel="vendor" aria-label="Vendor">${VENDORS.map(x => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
         <label class="sw"><input type="checkbox" data-act="vOpen" ${closed ? '' : 'checked'}> ${closed ? 'Closed' : 'Accepting orders'}</label>
-        <button class="btn sm ghost" data-act="openOpUpdates" aria-label="Updates">${ic('bell', 16)}</button>${roleAvatarBtn()}<button class="btn sm ghost" data-act="signout">Sign out</button>
+        ${upBtn()}${roleAvatarBtn()}${outBtn()}
       </div></div>
     <div class="stats"><div class="stat"><small>Sales today</small><b>${N(sales)}</b><i>before commission</i></div><div class="stat"><small>Your payout</small><b>${N(sales * .92)}</b><i>after 8% commission</i></div><div class="stat"><small>Orders in progress</small><b>${orders.filter(isLive).length}</b><i>across all stages</i></div><div class="stat"><small>Rating</small><b>${vendorRatingInfo(v).avg} \u2605</b><i>${vendorRatingInfo(v).n} ratings</i></div></div>
     <div class="tabs"><button data-act="vTab" data-id="orders" aria-pressed="${S.vendorTab === 'orders'}">Orders</button><button data-act="vTab" data-id="menu" aria-pressed="${S.vendorTab === 'menu'}">Menu and stock</button><button data-act="vTab" data-id="reviews" aria-pressed="${S.vendorTab === 'reviews'}">Reviews</button></div>
@@ -2332,7 +2352,7 @@ function providerView(){
     <div class="dash-h"><div><h2>${prov.name}</h2><p>Service providers get one screen for incoming bookings, from request to done.</p></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <select class="sel" data-sel="provider" aria-label="Provider">${flat.map(p => `<option value="${p.id}" ${p.id === prov.id ? 'selected' : ''}>${p.name}</option>`).join('')}</select>
-        <button class="btn sm ghost" data-act="openOpUpdates" aria-label="Updates">${ic('bell', 16)}</button>${roleAvatarBtn()}<button class="btn sm ghost" data-act="signout">Sign out</button></div></div>
+        ${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="stats"><div class="stat"><small>Bookings</small><b>${bookings.length}</b><i>all time, this demo</i></div><div class="stat"><small>Rating</small><b>${prov.rating} \u2605</b><i>from customers</i></div><div class="stat"><small>Starting price</small><b>${N(prov.price)}</b><i>${prov.eta}</i></div></div>
     <div class="kan">
       ${col('New', bookings.filter(sv => sv.status === 'requested'), newAct)}
@@ -2356,7 +2376,7 @@ function sellerView(){
     <div class="dash-h"><div><h2>${vendor}</h2><p>Campus Marketplace sellers get one screen for incoming orders, from request to delivered.</p></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <select class="sel" data-sel="seller" aria-label="Store">${SELLERS.map(v => `<option value="${v}" ${v === vendor ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <button class="btn sm ghost" data-act="openOpUpdates" aria-label="Updates">${ic('bell', 16)}</button>${roleAvatarBtn()}<button class="btn sm ghost" data-act="signout">Sign out</button></div></div>
+        ${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="stats"><div class="stat"><small>Orders</small><b>${orders.length}</b><i>all time, this demo</i></div><div class="stat"><small>In progress</small><b>${orders.filter(o => ['placed', 'packed'].includes(o.status)).length}</b><i>placed or packed</i></div></div>
     <div class="kan">
       ${col('New', orders.filter(o => o.status === 'placed'), newAct)}
@@ -2461,7 +2481,7 @@ function adminView(){
   const done = S.checklist.filter(c => c.d).length;
   const rows = [...S.orders].sort((a, b) => b.id - a.id).slice(0, 7).map(o => `<tr><td>#${o.id}</td><td>${vendorById(o.vendorId).name}</td><td>${locById(o.loc).name}</td><td><span class="chip ${CHIP[o.status]}">${LABEL[o.status]}</span></td><td style="text-align:right">${N(o.total)}</td></tr>`).join('');
   return `<div class="stage"><div class="wide">
-    <div class="dash-h"><div><h2>Management console</h2><p>Approve vendors, watch live orders, publish announcements and track what still has to be agreed before launch.</p></div><div style="display:flex;gap:10px;align-items:center">${roleAvatarBtn()}<button class="btn sm ghost" data-act="signout">Sign out</button></div></div>
+    <div class="dash-h"><div><h2>Management console</h2><p>Approve vendors, watch live orders, publish announcements and track what still has to be agreed before launch.</p></div><div style="display:flex;gap:10px;align-items:center">${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="stats">
       <div class="stat"><small>Live orders</small><b>${live.length}</b><i>right now</i></div>
       <div class="stat"><small>Orders today</small><b>${214 + mine.length}</b><i>avg. delivery 24 min</i></div>
@@ -2712,10 +2732,31 @@ const ACT = {
   resolveComplaint(id){ const c = S.complaints.find(x => x.id === +id); if(!c) return; c.status = 'resolved'; logAudit(`You (Registrar) marked complaint #${id} resolved`); toast(`Complaint #${id} marked resolved`); render(); },
   startCall(id, el){
     const withName = el.dataset.with;
-    S.call = {open:true, withName, status:'calling', seconds:0}; render();
-    setTimeout(() => { if(S.call.open){ S.call.status = 'connected'; render(); startCallTimer(); } }, 1800);
+    if(demoOn()){
+      S.call = {open:true, withName, status:'calling', seconds:0}; render();
+      setTimeout(() => { if(S.call.open){ S.call.status = 'connected'; render(); startCallTimer(); } }, 1800);
+      return;
+    }
+    const idn = roleIdentity();
+    const cid = 'call' + DEV + '-' + Date.now();
+    const row = {id:cid, key:'call', from:{name:S.role === 'student' || !S.role ? shortOf(S.users[S.persona]) : idn.name, role:S.role || 'student', dev:DEV}, to:withName, status:'ringing', ts:Date.now(), rev:1};
+    S.call = {open:true, withName, status:'calling', seconds:0, id:cid, dir:'out', live:true, row};
+    tPush('proto_msgs', cid, row); render();
+    clearTimeout(callNoAns); callNoAns = setTimeout(() => { if(S.call.open && S.call.id === cid && S.call.status === 'calling'){ callSet(row, 'missed'); S.call.status = 'noanswer'; render(); } }, 35000);
   },
-  endCall(){ clearCallTimer(); S.call = {open:false, withName:null, status:'calling', seconds:0}; render(); },
+  acceptCall(){
+    const c = S.call; if(!c.open || !c.row) return; stopRing();
+    callSet(c.row, 'answered'); c.status = 'connected'; c.seconds = 0; render(); startCallTimer();
+  },
+  declineCall(){
+    const c = S.call; stopRing(); if(c.row) callSet(c.row, 'declined');
+    S.call = {open:false, withName:null, status:'calling', seconds:0}; render();
+  },
+  endCall(){
+    const c = S.call; clearCallTimer(); stopRing(); clearTimeout(callNoAns);
+    if(c.live && c.row && ['calling','connected'].includes(c.status)) callSet(c.row, c.status === 'calling' ? 'cancelled' : 'ended');
+    S.call = {open:false, withName:null, status:'calling', seconds:0}; render();
+  },
   submitStudentRating(id){
     const r = S.rides.find(x => x.id === +id); if(!r || !S.rateForm.student) return;
     r.studentRating = S.rateForm.student; S.rateForm.student = 0; render(); toast(`Thanks for rating ${r.by || 'your rider'}`);
@@ -2869,11 +2910,9 @@ const ACT = {
     const o = S.orders.find(x => x.id === +id); if(!o) return;
     const r = S.rateForm; if(!r.food || !r.rider) return;
     o.foodRating = r.food; o.riderRating = r.rider; o.ratingComment = r.comment.trim();
-    S.riderRatings.push(r.rider);
-    const arr = S.vendorRatings[o.vendorId] || (S.vendorRatings[o.vendorId] = []); arr.push(r.food);
-    const reviewer = shortOf(S.users[o.persona || 'student']);
-    (S.reviews[o.vendorId] || (S.reviews[o.vendorId] = [])).unshift({who:reviewer, stars:r.food, text:o.ratingComment, when:'Just now'});
-    S.riderReviews.unshift({who:reviewer, stars:r.rider, text:o.ratingComment, when:'Just now'});
+    o.ratedBy = shortOf(S.users[o.persona || 'student']);
+    o.rev = (o.rev || 0) + 1; orderPush(o);
+    applyRatings();
     S.rateFormFor = null; render(); toast('Thanks for your rating');
   },
   gateEye(){ S.gate.showPass = !S.gate.showPass; render(); },
@@ -3217,6 +3256,18 @@ async function tPull(table, limit, dir){
   }catch(e){ return null; }
 }
 function canRerender(){ const a = document.activeElement; return !(a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
+const ratedSeen = {};
+function applyRatings(){
+  S.orders.forEach(o => {
+    if(!o.foodRating || !o.riderRating || ratedSeen[o.id]) return;
+    ratedSeen[o.id] = 1;
+    const reviewer = o.ratedBy || (o.by === 'you' ? shortOf(S.users[o.persona || 'student']) : (o.byName || 'Customer'));
+    S.riderRatings.push(o.riderRating);
+    (S.vendorRatings[o.vendorId] || (S.vendorRatings[o.vendorId] = [])).push(o.foodRating);
+    (S.reviews[o.vendorId] || (S.reviews[o.vendorId] = [])).unshift({who:reviewer, stars:o.foodRating, text:o.ratingComment || '', when:'Just now'});
+    S.riderReviews.unshift({who:reviewer, stars:o.riderRating, text:o.ratingComment || '', when:'Just now'});
+  });
+}
 async function pullOrders(){
   if(demoOn()) return;
   const rows = await tPull('proto_orders', 80, 'desc'); if(!rows) return;
@@ -3232,13 +3283,14 @@ async function pullOrders(){
       toast(`Order #${o.id}: ${(LABEL[o.status] || o.status).toLowerCase()}`);
     }
   });
-  if(changed && canRerender()) render();
+  if(changed){ applyRatings(); if(canRerender()) render(); }
 }
 async function pullMsgs(){
   if(demoOn()) return;
   const rows = await tPull('proto_msgs', 500, 'asc'); if(!rows) return;
   let fresh = [];
   rows.forEach(x => {
+    if(String(x.id).startsWith('call')) return;
     const m = x.data, list = (S.chats[m.key] = S.chats[m.key] || []);
     if(list.some(y => y.id === m.id)) return;
     list.push(m); list.sort((a, b) => a.ts - b.ts); fresh.push(m);
@@ -3260,6 +3312,52 @@ async function pullMsgs(){
   if(openKey && box){ box.innerHTML = chatBubbles(S.chats[openKey] || [], chatSideFor(sh.kind)); box.scrollTop = box.scrollHeight; S.seen[openKey] = (S.chats[openKey] || []).length; }
   else if(canRerender()) render();
 }
+/* ---------- live ringing between phones (uses the shared messages table) ---------- */
+let callNoAns = null, ringIv = null, actx = null;
+const callSeen = {};
+function callSet(row, st){ row.status = st; row.rev = (row.rev || 0) + 1; tPush('proto_msgs', row.id, row); }
+function myCallNames(){
+  const n = new Set(); try{
+    if(S.role === 'student' || !S.role){ if(S.user) n.add(S.user.name); n.add(shortOf(S.users[S.persona])); }
+    else n.add(roleIdentity().name);
+    if(S.role === 'admin') n.add('Management');
+  }catch(e){}
+  return n;
+}
+function ringOnce(){
+  try{ navigator.vibrate && navigator.vibrate([500, 250, 500]); }catch(e){}
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    [0, .45].forEach(d => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = .06; o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + d); o.stop(actx.currentTime + d + .3); });
+  }catch(e){}
+}
+function startRing(){ stopRing(); ringOnce(); ringIv = setInterval(ringOnce, 2200); }
+function stopRing(){ if(ringIv){ clearInterval(ringIv); ringIv = null; } try{ navigator.vibrate && navigator.vibrate(0); }catch(e){} }
+async function pollCalls(){
+  if(demoOn() || document.hidden) return;
+  let rows; try{ const r = await fetch(SYNC_BASE + 'proto_msgs?select=id,data,updated_at&id=like.call*&order=updated_at.desc&limit=8', {headers:SYNC_H}); if(!r.ok) return; rows = await r.json(); }catch(e){ return; }
+  const names = myCallNames(); const c = S.call; let changed = false;
+  rows.forEach(x => {
+    const d = x.data; if(!d || d.key !== 'call') return;
+    if(c.open && c.id === d.id){
+      if(c.dir === 'out'){
+        if(d.status === 'answered' && c.status === 'calling'){ clearTimeout(callNoAns); c.status = 'connected'; c.seconds = 0; c.row = d; changed = true; startCallTimer(); }
+        else if(d.status === 'declined' && c.status === 'calling'){ clearTimeout(callNoAns); c.status = 'declined'; changed = true; }
+        else if(d.status === 'ended' && c.status === 'connected'){ clearCallTimer(); c.status = 'ended'; changed = true; }
+      } else {
+        if(['cancelled','missed'].includes(d.status) && c.status === 'ringing'){ stopRing(); S.call = {open:false, withName:null, status:'calling', seconds:0}; changed = true; toast('Missed call from ' + c.withName); }
+        else if(d.status === 'ended' && c.status === 'connected'){ clearCallTimer(); c.status = 'ended'; changed = true; }
+      }
+      return;
+    }
+    if(d.status === 'ringing' && d.from && d.from.dev !== DEV && !callSeen[d.id] && names.has(d.to) && Date.now() - d.ts < 40000 && !S.call.open){
+      callSeen[d.id] = 1; S.call = {open:true, withName:d.from.name, status:'ringing', seconds:0, id:d.id, dir:'in', live:true, row:d}; startRing(); changed = true;
+    }
+  });
+  if(changed) render();
+}
+setInterval(pollCalls, 1500);
 function syncAll(){ syncPull(); pullOrders(); pullMsgs(); }
 setInterval(() => { if(!document.hidden) syncAll(); }, 3000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) syncAll(); });
