@@ -2446,32 +2446,29 @@ function approvalsPanel(){
 function projCalc(){
   const p = S.proj, active = Math.round(p.students * p.active / 100);
   const orders = active * p.perWeek * p.weeks, gmv = orders * p.aov;
-  const rev = Math.round(gmv * p.take / 100), school = Math.round(rev * p.share / 100);
-  return {active, orders, gmv, rev, school, eden:rev - school};
+  const rev = Math.round(gmv * p.take / 100);
+  return {active, orders, gmv, rev};
 }
 function projOut(){
   const c = projCalc();
-  return `<div class="res"><div><small>Active weekly students</small><b>${c.active.toLocaleString('en-NG')}</b></div>
+  return `<div class="res"><div><small>Active weekly users</small><b>${c.active.toLocaleString('en-NG')}</b></div>
     <div><small>Food orders a year</small><b>${c.orders.toLocaleString('en-NG')}</b></div>
     <div><small>Food sales a year</small><b>${N(c.gmv)}</b></div>
-    <div class="big"><small>Platform revenue a year</small><b>${N(c.rev)}</b></div>
-    <div class="big"><small>University share</small><b>${N(c.school)}</b></div>
-    <div class="big"><small>EDEN share</small><b>${N(c.eden)}</b></div></div>`;
+    <div class="big" style="grid-column:1/-1"><small>Platform revenue a year, kept by the university (before running costs)</small><b>${N(c.rev)}</b></div></div>`;
 }
 function projPanel(){
   const p = S.proj;
   const f = (k, label, min, max, step, fmt) => `<div class="pf"><label for="pj_${k}">${label}</label><output id="pjo_${k}">${fmt(p[k])}</output><input id="pj_${k}" type="range" min="${min}" max="${max}" step="${step}" value="${p[k]}" data-proj="${k}"></div>`;
   return `<div class="panel proj" id="projPanel"><h3>What EDEN could earn the university: a projection</h3>
     <p class="muted">This is a projection from adjustable assumptions, not results. Food only; rides, services and the marketplace would add to it. Replace the starting numbers with real figures from the pilot.</p>
-    ${f('students', 'Students on campus (assumption)', 1000, 15000, 500, v => v.toLocaleString('en-NG'))}
-    ${f('active', 'Students ordering in a typical week', 5, 80, 5, v => v + '%')}
-    ${f('perWeek', 'Orders per active student, per week', 1, 6, 1, v => v)}
+    ${f('students', 'Campus users: students, staff and vendors (assumption)', 1000, 15000, 500, v => v.toLocaleString('en-NG'))}
+    ${f('active', 'Users ordering in a typical week', 5, 80, 5, v => v + '%')}
+    ${f('perWeek', 'Orders per active user, per week', 1, 6, 1, v => v)}
     ${f('aov', 'Average food order', 1500, 6000, 250, v => N(v))}
     ${f('weeks', 'Teaching weeks a year', 20, 40, 1, v => v)}
     ${f('take', 'Platform take (% of food sales)', 5, 20, 1, v => v + '%')}
-    ${f('share', "University's share of platform revenue", 0, 100, 5, v => v + '%')}
     <div id="projOut">${projOut()}</div>
-    <p class="muted" style="margin-top:10px">The platform take follows this prototype's own split: 8% from the kitchen, 25% of the delivery fee and a ${N(50)} service fee, about 11% of a ${N(3500)} order. The university share is a placeholder for what you negotiate.</p></div>`;
+    <p class="muted" style="margin-top:10px">The platform take follows this prototype's own split: 8% from the kitchen, 25% of the delivery fee and a ${N(50)} service fee, about 11% of a ${N(3500)} order. The university owns EDEN, so it keeps this revenue. Running costs (payment fees, hosting, support, rider payouts beyond their share) are not yet subtracted.</p></div>`;
 }
 function mgmtInbox(){
   const keys = Object.keys(S.chats).filter(k => k.startsWith('mgmt:') && S.chats[k].length);
