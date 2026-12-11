@@ -1172,7 +1172,7 @@ function homeScreen(){
   const p = S.persona, u = S.user;
   const a = visibleAnn(p)[0] || {title:'No announcements yet', from:'', t:''};
   const loc = locById(S.loc);
-  const hdr = tb(`<div class="tb-row hhead">${lb('data-act="tab" data-id="profile"', avatarHtml(), 'Profile')}<div class="hg"><div class="sm">Good afternoon${p !== 'student' && u.unit ? ' \u00b7 ' + esc(u.unit) : ','}</div><div class="h1">${esc(greetName())}</div></div>${lb('data-act="tab" data-id="updates"', ic('bell', 20), 'Updates', visibleAnn(p).length)}</div>`);
+  const hdr = tb(`<div class="tb-row hhead">${lb('data-act="tab" data-id="profile"', avatarHtml(), 'Profile')}<div class="hg"><div class="sm">Good afternoon${p !== 'student' && u.unit ? ' \u00b7 ' + esc(u.unit) : ','}</div><div class="h1">${esc(greetName())}</div></div><div style="display:flex;gap:6px;flex:none">${lb('data-act="openPeople"', ic('users', 20), 'People')}${lb('data-act="tab" data-id="updates"', ic('bell', 20), 'Updates', visibleAnn(p).length)}</div></div>`);
   const bal = `<div class="bcard"><i class="arc"></i><i class="arc2"></i><div class="lbl">${ic('wallet', 16)} Wallet balance</div><div class="bamt">${N(S.wallet)}</div><div class="bf"><span>Pay for food, rides and more</span><button class="btn sm" data-act="topup">+ Top up</button></div></div>
     <div class="qrow">
       <button data-act="kitchens"><span class="qi">${icd('fork', 32)}</span>Food</button>
@@ -1350,7 +1350,7 @@ function roleIdentity(){
   if(S.role === 'admin') return {key:'management', name:'Management', sub:'University Administration'};
   return {key:S.user.email, name:S.user.name, sub:''};
 }
-function roleAvatarBtn(){ const id = roleIdentity(); return `${msgMgmtBtn()}${lb('data-act="openRoleProfile"', avatarSpan(id.key, id.name), 'Profile')}`; }
+function roleAvatarBtn(){ const id = roleIdentity(); return `${msgMgmtBtn()}${S.role === 'admin' ? '' : lb('data-act="openPeople"', ic('users', 18), 'People')}${lb('data-act="openRoleProfile"', avatarSpan(id.key, id.name), 'Profile')}`; }
 function upBtn(){ return lb('data-act="openOpUpdates"', ic('bell', 18), 'Updates'); }
 function outBtn(){ return lb('data-act="signout" data-x="1"', ic('logout', 18), 'Sign out').replace('class="lb"','class="lb out"'); }
 /* ---------- in-app call ---------- */
@@ -1668,6 +1668,8 @@ function sheetHtml(){
       <p class="swap" style="margin:-2px 0 14px"><a href="tel:${phone.replace(/\s/g, '')}" style="color:var(--muted);font-size:12.5px">or call ${phone} from your phone</a></p>
       <div class="chat" id="chatBox">${chatBubbles(msgs, side)}</div>
       <div class="crow"><input data-chatmsg placeholder="Message ${esc(s.with)}" value="${esc(S.chatDraft)}" aria-label="Message ${esc(s.with)}"><button data-act="sendChat" aria-label="Send">${ic('send', 16)}</button></div>`;
+  } else if(s.type === 'people'){
+    inner = peopleSheetHtml();
   } else if(s.type === 'personProfile'){
     const p = personOf(s.id), isFriend = S.friends.includes(p.id), pending = S.friendRequests[p.id];
     inner = `<div style="text-align:center;padding-top:2px">
@@ -2023,7 +2025,8 @@ function marketScreen(){
     const mq = S.mktSearch.trim().toLowerCase();
     const items = mq ? MARKET_ITEMS.filter(i => i.name.toLowerCase().includes(mq) || i.vendor.toLowerCase().includes(mq)) : MARKET_ITEMS.filter(i => i.cat === S.marketCat);
     const searchBox = `<span class="in" style="margin-bottom:10px">${ic('search', 18)}<input data-mktsearch value="${esc(S.mktSearch)}" placeholder="Search products or stores" aria-label="Search marketplace"></span>`;
-    content = `${searchBox}${mq ? '' : `<div class="pills">${MARKET_CATS.map(c => pillBtn('mktCat', c, c, S.marketCat === c)).join('')}</div>`}
+    const sellersCard = mq ? '' : `<div class="pcard" style="margin-bottom:12px"><h3 style="margin-bottom:4px">Talk to a seller</h3><p style="margin:0 0 8px">Ask about stock, price or delivery before you order.</p>${S.sellers.map(n => `<div class="vrow"><div class="mono" style="--h:${hueOf(n)}">${initials(n)}</div><div class="meta"><b>${esc(n)}</b><small>Marketplace seller</small></div><button class="btn sm" data-act="openRealDm" data-id="u:${esc(n.toLowerCase())}" data-with="${esc(n)}">Message</button><button class="btn sm ghost" data-act="startCall" data-with="${esc(n)}" aria-label="Call ${esc(n)}">${ic('phone', 14)}</button></div>`).join('')}</div>`;
+    content = `${searchBox}${sellersCard}${mq ? '' : `<div class="pills">${MARKET_CATS.map(c => pillBtn('mktCat', c, c, S.marketCat === c)).join('')}</div>`}
       ${!items.length ? `<div class="empty" style="padding:22px 6px"><b>No matches</b>Try a different product or store name.</div>` : `<div class="card" style="padding:4px 14px;margin-top:4px">${items.map(it => {
         const n = S.marketCart[it.id] || 0;
         return `<div class="item"><div class="grow"><b>${it.name}</b><small>${it.vendor}</small><div class="price">${N(it.price)}</div></div>
@@ -2146,6 +2149,7 @@ function socialScreen(){
       <div class="pcard"><h3>Find people</h3>
         <span class="in" style="margin-bottom:10px">${ic('search', 18)}<input data-peoplesearch value="${esc(S.peopleSearch)}" placeholder="Search by name" aria-label="Search people"></span>
         ${results.length ? results.map(friendRow).join('') : '<p style="color:var(--muted);font-size:13.5px">No one found.</p>'}</div>
+      ${convRows() ? `<h2>Your conversations</h2>${convRows()}` : ''}
       <h2>Messages</h2>
       ${S.dmThreads.length ? S.dmThreads.map(dmThreadRow).join('') : `<div class="empty" style="padding:22px 6px"><b>No messages yet</b></div>`}`;
   } else {
@@ -2265,7 +2269,7 @@ function riderView(){
       ${active ? contactRow('orderrider', o.id, byName, `About order #${o.id}`) : ''}
       <button class="btn ${active ? '' : 'amber'}" style="margin-top:10px" data-act="${active ? 'rDone' : 'rTake'}" data-id="${o.id}">${active ? 'Mark delivered' : 'Accept and pick up'}</button></div>`;
   };
-  const hdr = tb(`<div class="tb-row"><div><div class="sm">Delivery intern · ★ ${riderRatingInfo().avg} (${riderRatingInfo().n})</div><div class="h1">Tunde A.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
+  const hdr = tb(`<div class="tb-row"><div><div class="sm">Delivery intern · ★ ${riderRatingInfo().avg} (${riderRatingInfo().n})</div><div class="h1">Tunde A.</div></div><div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end;flex:1;min-width:0"><span class="chip c-ok" style="margin-top:8px">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="walletchip"><span>Earned today · ${S.riderDone} drops</span><b>${N(S.riderEarn)}</b></div>`);
   const rv = S.riderReviews.slice(0, 2);
   const body = `${mine.length ? `<h2 style="margin-top:4px">In progress</h2>${mine.map(o => card(o, true)).join('')}` : ''}
@@ -2290,7 +2294,7 @@ function driverView(){
       ${active ? contactRow('ride', r.id, r.by || 'Student', `About their ${t.name.toLowerCase()}`) : ''}
       <button class="btn ${active ? '' : 'amber'}" style="margin-top:10px" data-act="${active ? ns.act : 'dAccept'}" data-id="${r.id}">${active ? ns.label : 'Accept ride'}</button></div>`;
   };
-  const hdr = tb(`<div class="tb-row"><div><div class="sm">Driver</div><div class="h1">Kenny O.</div></div><div style="display:flex;gap:8px;align-items:center"><span class="chip c-ok">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
+  const hdr = tb(`<div class="tb-row"><div><div class="sm">Driver</div><div class="h1">Kenny O.</div></div><div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end;flex:1;min-width:0"><span class="chip c-ok" style="margin-top:8px">Online</span>${upBtn()}${roleAvatarBtn()}${outBtn()}</div></div>
     <div class="walletchip"><span>Earned today \u00b7 ${S.driverDone} trips</span><b>${N(S.driverEarn)}</b></div>`);
   const toRate = S.rides.filter(r => r.driver === 'Kenny O.' && r.status === 'completed' && r.studentRating == null);
   const rateCard = r => `<button class="fcard" data-act="openRide" data-id="${r.id}"><div class="fhd"><b>${esc(r.by || 'Rider')}</b><span class="tag">${rideTypeOf(r.type).name}</span></div><small>${locById(r.pickup).name} \u2192 ${locById(r.drop).name}</small></button>`;
@@ -2699,7 +2703,8 @@ const ACT = {
   },
   acceptFriend(id){ const q = (S.incoming || []).find(x => x.id === id); if(!q) return; tPush('proto_people', q.row, {...q.d, status:'accepted'}); if(!S.friends.includes(id)) S.friends.push(id); S.incoming = S.incoming.filter(x => x.id !== id); render(); toast('You and ' + q.name + ' are now friends'); },
   declineFriend(id){ const q = (S.incoming || []).find(x => x.id === id); if(!q) return; tPush('proto_people', q.row, {...q.d, status:'declined'}); S.incoming = S.incoming.filter(x => x.id !== id); render(); },
-  openRealDm(id){ const p = personOf(id); if(!p) return; S.sheet = {type:'chat', kind:'dm', id:pairKey(id), with:p.name, ctx:'Private chat with ' + p.name}; S.chatDraft = ''; render(); setTimeout(() => { const b = document.getElementById('chatBox'); if(b) b.scrollTop = b.scrollHeight; }, 30); },
+  openPeople(){ S.peopleSearch = ''; S.sheet = {type:'people'}; render(); },
+  openRealDm(id, el){ const p = personOf(id); const nm = p ? p.name : ((el && el.dataset.with) || String(id).replace(/^u:/, '')); S.sheet = {type:'chat', kind:'dm', id:pairKey(id), with:nm, ctx:'Private chat with ' + nm}; S.chatDraft = ''; render(); setTimeout(() => { const b = document.getElementById('chatBox'); if(b) b.scrollTop = b.scrollHeight; }, 30); },
   toggleDm(id){ S.openDm = S.openDm === id ? null : id; S.dmDraft = ''; const t = S.dmThreads.find(x => x.id === id); if(t) t.unread = false; render(); },
   sendDm(id){
     const t = S.dmThreads.find(x => x.id === id); if(!t || !S.dmDraft.trim()) return;
@@ -3395,21 +3400,58 @@ async function pollCalls(){
 }
 setInterval(pollCalls, 1500);
 /* ---------- shared social layer: people, friends, posts, likes, comments, announcements ---------- */
-function meId(){ try{ return String((S.user && S.user.email) || roleIdentity().key || '').toLowerCase(); }catch(e){ return ''; } }
+function meId(){ try{ if(PERSONAS.includes(S.role) || !S.role) return String((S.user && S.user.email) || '').toLowerCase(); return String(roleIdentity().key || '').toLowerCase(); }catch(e){ return ''; } }
 function meName(){ try{ return (PERSONAS.includes(S.role) || !S.role) ? shortOf(S.user) : roleIdentity().name; }catch(e){ return 'Someone'; } }
 function agoOf(ts){ const d = (Date.now() - ts) / 1000; if(d < 60) return 'Just now'; if(d < 3600) return Math.floor(d / 60) + ' min ago'; if(d < 86400) return Math.floor(d / 3600) + ' h ago'; return Math.floor(d / 86400) + ' d ago'; }
 function hueOf(str){ let h = 0; for(let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h) % 360; }
 function pairKey(other){ return [meId(), String(other).replace(/^u:/, '')].sort().join('|'); }
 const socCache = {posts:[], likes:[], comments:[], people:[]};
 let lastPresence = 0, lastPresenceKey = '';
+const OP_LABEL = {vendor:'Vendor', seller:'Marketplace seller', provider:'Service provider', rider:'Delivery intern', driver:'Driver'};
 function pushPresence(){
-  if(demoOn() || S.stage !== 'app' || !PERSONAS.includes(S.role) || !S.user || !S.user.email) return;
-  const key = meId(); if(!key || (Date.now() - lastPresence < 45000 && key === lastPresenceKey)) return;
-  lastPresence = Date.now(); lastPresenceKey = key;
-  let role = 'Student'; try{ role = roleOf(S.persona === 'student' ? 'student' : S.persona).name; }catch(e){}
-  tPush('proto_people', 'u:' + key, {id:key, name:shortOf(S.user), role, unit:S.user.unit || '', dev:DEV, ts:Date.now()});
+  if(demoOn() || S.stage !== 'app') return;
+  let info = null;
+  if(PERSONAS.includes(S.role)){
+    if(!S.user || !S.user.email) return;
+    let role = 'Student'; try{ role = roleOf(S.persona === 'student' ? 'student' : S.persona).name; }catch(e){}
+    info = {id:meId(), name:shortOf(S.user), role, unit:S.user.unit || ''};
+  } else if(OP_LABEL[S.role] && S.session[S.role]){
+    const id = roleIdentity(); info = {id:meId(), name:id.name, role:OP_LABEL[S.role], unit:id.sub || ''};
+  }
+  if(!info || !info.id || (Date.now() - lastPresence < 45000 && info.id === lastPresenceKey)) return;
+  lastPresence = Date.now(); lastPresenceKey = info.id;
+  tPush('proto_people', 'u:' + info.id, {...info, dev:DEV, ts:Date.now()});
 }
 function likePush(target, on){ if(demoOn()) return; tPush('proto_likes', target + '|' + meId(), {t:target, who:meName(), on, ts:Date.now()}); }
+function dmConversations(){
+  const me = meId(), out = [];
+  Object.keys(S.chats).forEach(k => {
+    if(!k.startsWith('dm:')) return; const parts = k.slice(3).split('|'); if(!parts.includes(me)) return;
+    const other = parts.find(x => x !== me) || me, list = S.chats[k]; if(!list || !list.length) return;
+    const last = list[list.length - 1], theirs = list.filter(m => m.role !== me).pop();
+    const p = personOf('u:' + other);
+    out.push({id:'u:' + other, name:p ? p.name : (theirs ? theirs.fromName : other.replace(/\b\w/g, c => c.toUpperCase())), last:last.text, ts:last.ts, mine:last.role === me});
+  });
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function convRows(){
+  return dmConversations().map(c => `<div class="vrow"><div class="mono" style="--h:${hueOf(c.id)}">${initials(c.name)}</div><button class="meta" style="text-align:left" data-act="openRealDm" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${c.mine ? 'You: ' : ''}${esc(c.last.slice(0, 40))}</small></button></div>`).join('');
+}
+function personRow(p){
+  return `<div class="vrow"><div class="mono" style="--h:${p.h}">${initials(p.name)}</div><div class="meta"><b>${esc(p.name)} <span class="tag">${esc(p.role)}</span></b><small>${esc(p.dept || '')}</small></div>
+    <button class="btn sm" data-act="openRealDm" data-id="${esc(p.id)}">Message</button>
+    <button class="btn sm ghost" data-act="startCall" data-with="${esc(p.name)}" aria-label="Call ${esc(p.name)}">${ic('phone', 14)}</button></div>`;
+}
+function peopleSheetHtml(){
+  const q = S.peopleSearch.trim().toLowerCase();
+  const live = PEOPLE.filter(p => p.real && (!q || p.name.toLowerCase().includes(q) || p.role.toLowerCase().includes(q)));
+  const conv = q ? '' : convRows();
+  return `<h3>People</h3><p>Message or call anyone who is on EDEN right now: students, staff, vendors, sellers, delivery interns and drivers.</p>
+    <span class="in" style="margin-bottom:10px">${ic('search', 18)}<input data-peoplesearch value="${esc(S.peopleSearch)}" placeholder="Search by name or role" aria-label="Search people"></span>
+    ${conv ? `<h2 style="margin-top:4px">Your conversations</h2>${conv}` : ''}
+    <h2>On EDEN now</h2>
+    ${live.length ? live.map(personRow).join('') : '<p style="color:var(--muted);font-size:13.5px">No one else is online right now. Open EDEN on another phone and they will appear here.</p>'}`;
+}
 async function pullSocial(){
   if(demoOn()) return;
   const got = await Promise.all([tPull('proto_posts', 150, 'desc'), tPull('proto_likes', 1500, 'desc'), tPull('proto_comments', 1500, 'desc'), tPull('proto_people', 400, 'desc')]);
